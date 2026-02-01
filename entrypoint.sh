@@ -9,13 +9,17 @@ do
 done
 echo "PostgreSQL started"
 
-# Run migrations
-echo "Running migrations..."
-python manage.py migrate --noinput
-
-# Collect static files
-echo "Collecting static files..."
-python manage.py collectstatic --noinput --clear
+# Only run migrations if this is the web container
+if [ "$RUN_MIGRATIONS" = "true" ]; then
+  echo "Creating migrations for custom apps..."
+  python manage.py makemigrations customers loans core --noinput
+  
+  echo "Running migrations..."
+  python manage.py migrate --noinput
+  
+  echo "Collecting static files..."
+  python manage.py collectstatic --noinput --clear
+fi
 
 # Execute the main command
 exec "$@"

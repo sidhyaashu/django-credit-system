@@ -29,13 +29,15 @@ services:
 
   web:
     build: .
-    command: python manage.py runserver 0.0.0.0:8000
+    command: bash /app/entrypoint.sh python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
     ports:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      - RUN_MIGRATIONS=true
     depends_on:
       db:
         condition: service_healthy
@@ -44,15 +46,35 @@ services:
 
   celery:
     build: .
-    command: celery -A credit_system worker -l info
+    command: bash /app/entrypoint.sh celery -A credit_system worker -l info
     volumes:
       - .:/app
     env_file:
       - .env
+    environment:
+      - RUN_MIGRATIONS=false
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_started
+
+  dashboard:
+    build: .
+    command: streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    depends_on:
       - web
+    environment:
+      - STREAMLIT_SERVER_HEADLESS=true
+      - STREAMLIT_CLIENT_LOGGER_LEVEL=error
 
 volumes:
   postgres_data:

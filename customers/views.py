@@ -41,20 +41,25 @@ class RegisterCustomerView(APIView):
 
             # Create customer
             with transaction.atomic():
-                customer = Customer.objects.create(
-                    first_name=validated_data['first_name'],
-                    last_name=validated_data['last_name'],
-                    age=validated_data['age'],
-                    monthly_salary=validated_data['monthly_income'],
+                customer, created = Customer.objects.update_or_create(
                     phone_number=validated_data['phone_number'],
-                    approved_limit=approved_limit,
-                    current_debt=0
+                    defaults={
+                        'first_name': validated_data['first_name'],
+                        'last_name': validated_data['last_name'],
+                        'age': validated_data['age'],
+                        'monthly_salary': validated_data['monthly_income'],
+                        'approved_limit': approved_limit,
+                        'current_debt': 0
+                    }
                 )
-
+                
+                if created:
+                    logger.info(f"New customer registered: {customer.customer_id}")
+                else:
+                    logger.info(f"Customer updated: {customer.customer_id}")
+            
             # Return response
             response_serializer = CustomerResponseSerializer(customer)
-            logger.info(f"Customer registered successfully: {customer.customer_id}")
-            
             return Response(
                 response_serializer.data,
                 status=status.HTTP_201_CREATED

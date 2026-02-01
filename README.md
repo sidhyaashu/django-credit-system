@@ -25,6 +25,7 @@ This system evaluates loan applications using historical transaction data and ca
 
 - **Framework**: Django 4.2+ 
 - **API**: Django REST Framework
+- **Frontend Dashboard**: Streamlit
 - **Database**: PostgreSQL 15
 - **Task Queue**: Celery + Redis
 - **Containerization**: Docker & Docker Compose
@@ -73,7 +74,10 @@ This single command will:
 - Start Redis server
 - Start Django web server (port 8000)
 - Start Celery worker for background tasks
+- Start Streamlit dashboard (port 8501)
+- Create migrations for all custom apps automatically
 - Run database migrations automatically
+- Collect static files automatically
 
 3. **Ingest initial data**
 
@@ -83,8 +87,9 @@ docker-compose exec web python manage.py ingest_data
 ```
 
 4. **Access the application**
-- API: http://localhost:8000
-- Admin Panel: http://localhost:8000/admin
+- 🌐 **Streamlit Dashboard**: http://localhost:8501
+- 📡 **API**: http://localhost:8000
+- 🔐 **Admin Panel**: http://localhost:8000/admin
 
 ## 📚 API Documentation
 
@@ -287,6 +292,77 @@ docker-compose logs -f db        # PostgreSQL
 ```bash
 docker-compose exec web python manage.py test
 ```
+
+## 📊 Streamlit Dashboard
+
+A user-friendly web interface to interact with all API endpoints without writing code.
+
+### Access Dashboard
+```
+http://localhost:8501
+```
+
+### Dashboard Features
+
+#### 📊 **Dashboard Overview**
+- System status and health check
+- API endpoints reference guide
+- Credit score components explanation
+- Approval criteria summary
+
+#### ➕ **Register Customer**
+- Form-based customer registration
+- Auto-calculates approved limit (36 × monthly salary)
+- Displays registered customer details with ID
+
+#### ✅ **Check Eligibility**
+- Real-time loan eligibility checking
+- Displays credit score and approval status
+- Shows corrected interest rate based on credit rating
+- Calculates monthly EMI and total repayment
+
+#### 💰 **Create Loan**
+- Process new loan applications
+- Shows approval/rejection status
+- Displays monthly EMI and total repayment amount
+- Displays rejection reason if applicable
+
+#### 👁️ **View Loan**
+- View complete loan details by Loan ID
+- Shows customer information and loan specifications
+- Displays interest rate and EMI calculation
+
+#### 📋 **View Customer Loans**
+- List all loans for a specific customer
+- Shows summary metrics (total loans, outstanding amount, total EMI)
+- Tabular view of all customer loans with remaining repayments
+
+### Dashboard Technology
+- **Frontend**: Streamlit (Python-based UI framework)
+- **Backend**: Django REST API
+- **Data Visualization**: Pandas DataFrames, Streamlit Metrics
+
+### Example Usage
+
+1. **Register a customer**
+   - Navigate to "➕ Register Customer"
+   - Fill in customer details
+   - View assigned credit limit
+
+2. **Check eligibility**
+   - Navigate to "✅ Check Eligibility"
+   - Enter loan parameters
+   - Review approval status and corrected rates
+
+3. **Create a loan**
+   - Navigate to "💰 Create Loan"
+   - Submit loan application
+   - View loan ID if approved
+
+4. **View loan details**
+   - Navigate to "👁️ View Loan"
+   - Enter loan ID
+   - See complete loan and customer information
 
 ## 🧮 Business Logic Details
 

@@ -33,6 +33,32 @@ def ingest_customer_data(self, file_path='customer_data.xlsx'):
         # Import models here to avoid circular imports
         from customers.models import Customer
         
+        # Get header row to map columns dynamically
+        headers = [cell.value.lower().strip() if cell.value else '' for cell in sheet[1]]
+        logger.info(f"Excel headers: {headers}")
+        
+        # Map headers to column indices
+        column_map = {}
+        for idx, header in enumerate(headers):
+            if 'customer id' in header or 'id' in header:
+                column_map['customer_id'] = idx
+            elif 'first name' in header or 'firstname' in header:
+                column_map['first_name'] = idx
+            elif 'last name' in header or 'lastname' in header:
+                column_map['last_name'] = idx
+            elif 'age' in header:
+                column_map['age'] = idx
+            elif 'phone' in header:
+                column_map['phone_number'] = idx
+            elif 'salary' in header or 'income' in header:
+                column_map['monthly_salary'] = idx
+            elif 'approved limit' in header or 'limit' in header:
+                column_map['approved_limit'] = idx
+            elif 'current debt' in header or 'debt' in header:
+                column_map['current_debt'] = idx
+        
+        logger.info(f"Column mapping: {column_map}")
+        
         created_count = 0
         updated_count = 0
         error_count = 0
@@ -43,13 +69,15 @@ def ingest_customer_data(self, file_path='customer_data.xlsx'):
                 if not row[0]:  # Skip empty rows
                     continue
                 
-                customer_id = int(row[0])
-                first_name = str(row[1])
-                last_name = str(row[2])
-                phone_number = int(row[3])
-                monthly_salary = Decimal(str(row[4]))
-                approved_limit = Decimal(str(row[5]))
-                current_debt = Decimal(str(row[6])) if row[6] else Decimal('0')
+                # Extract values using mapped column indices
+                customer_id = int(row[column_map.get('customer_id', 0)])
+                first_name = str(row[column_map.get('first_name', 1)])
+                last_name = str(row[column_map.get('last_name', 2)])
+                age = int(row[column_map.get('age', 3)]) if column_map.get('age') is not None else None
+                phone_number = int(float(row[column_map.get('phone_number', 4)]))
+                monthly_salary = Decimal(str(row[column_map.get('monthly_salary', 5)]))
+                approved_limit = Decimal(str(row[column_map.get('approved_limit', 6)]))
+                current_debt = Decimal(str(row[column_map.get('current_debt', 7)])) if column_map.get('current_debt') is not None and row[column_map.get('current_debt')] else Decimal('0')
                 
                 with transaction.atomic():
                     customer, created = Customer.objects.update_or_create(
@@ -57,6 +85,7 @@ def ingest_customer_data(self, file_path='customer_data.xlsx'):
                         defaults={
                             'first_name': first_name,
                             'last_name': last_name,
+                            'age': age,
                             'phone_number': phone_number,
                             'monthly_salary': monthly_salary,
                             'approved_limit': approved_limit,
